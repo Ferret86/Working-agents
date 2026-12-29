@@ -1,6 +1,6 @@
 # Digitales Büro
 
-Ein animiertes Büro für deine Claude-Code-Agenten. Jedes Projekt ist ein Raum, jede laufende Sitzung ein Roboter, und jeder Subagent ein kleiner Helfer in derselben Farbe.
+Ein animiertes Büro für deine Claude-Code-Agenten. Jedes Projekt ist ein Raum, jede laufende Sitzung eine Anime-Figur, und jeder Subagent eine kleinere Helferin mit Strickjacke in derselben Farbe.
 
 ## Starten
 
@@ -25,11 +25,11 @@ Danach http://localhost:4242 im Browser öffnen. Die Vorführung mit erfundenen 
 | Sofa | macht Pause |
 | Tür | Helfer kommen und gehen |
 
-Ein Klick auf einen Roboter oder seine Zeile zeigt den Auftrag und die letzten Schritte.
+Ein Klick auf eine Figur oder ihre Zeile zeigt den Auftrag und die letzten Schritte.
 
 ## Ton
 
-Wartet ein Agent auf dich, erklingt ein kurzer Zweiklang. Oben rechts schaltest du ihn ein und aus, die Einstellung bleibt gespeichert. Browser spielen Töne erst nach einem Klick auf die Seite ab. Steht dort „Ton freigeben“, einmal klicken und den Tab offen lassen.
+Wartet ein Agent auf dich, erklingt ein kurzer, aufsteigender Zweiklang. Ist eine Sitzung fertig, folgt ein leiserer, absteigender. Fertige Helfer bleiben still. Oben rechts schaltest du beide ein und aus, die Einstellung bleibt gespeichert. Browser spielen Töne erst nach einem Klick auf die Seite ab. Steht dort „Ton freigeben“, einmal klicken und den Tab offen lassen.
 
 ## Datenschutz
 

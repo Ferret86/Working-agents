@@ -11,15 +11,19 @@ const THEMES = [
 ];
 const COLORS = ['#e4572e', '#2f7de1', '#17a07a', '#d99a00', '#b04ac0', '#00a3b8', '#d6336c', '#6b8e23'];
 
+const HAIR = ['#f7a8c4', '#6b4a3a', '#a58be0', '#f4d27a', '#7cc4e8', '#3b3550', '#e88b6a', '#8fd6bd', '#dfe3ee'];
+const EYES = ['#3f8fe0', '#8a5bd0', '#2f9e78', '#c2703d', '#d8577f'];
+const SKIN = ['#ffe3d3', '#f8d0b4', '#e0a780', '#a86f4c'];
+
 // Plätze im Raum: Boden-Koordinaten x (nach rechts unten), y (nach links unten)
-const DESKS = [];
-for (const y of [2.9, 4.8]) for (const x of [3.1, 4.75, 6.4, 8.05]) DESKS.push({ x, y });
+// In dieser Reihenfolge werden Schreibtische besetzt, damit sich alle verteilen
+const DESKS = [[4.75, 2.9], [8.05, 2.9], [4.75, 4.8], [6.4, 2.9], [8.05, 4.8], [3.1, 4.8], [6.4, 4.8], [3.1, 2.9]].map(([x, y]) => ({ x, y }));
 const SPOTS = {
-  read: [[1.25, 1.1], [1.25, 1.8], [1.6, 2.4]],
-  shell: [[7.2, 1.35], [8.0, 1.35], [8.8, 1.45]],
-  delegate: [[2.2, 1.0], [2.9, 1.0], [3.5, 1.1]],
-  web: [[4.7, 1.2], [5.9, 1.2], [5.3, 1.55]],
-  idle: [[0.85, 5.1], [0.85, 5.8], [0.85, 6.45], [2.1, 6.3], [2.1, 5.5]],
+  read: [[1.3, 0.9], [1.3, 2.4], [2.4, 1.9]],
+  shell: [[7.0, 1.4], [8.2, 1.4], [9.1, 1.9]],
+  delegate: [[2.6, 0.9], [3.7, 0.9], [3.4, 1.8]],
+  web: [[4.6, 1.1], [6.1, 1.1], [5.6, 1.8]],
+  idle: [[0.85, 5.1], [0.85, 6.4], [2.1, 6.4], [2.0, 5.1]],
   wait: [[4.6, 6.35], [5.8, 6.35], [7.0, 6.35], [3.4, 6.35], [8.2, 6.35]],
   floor: [[3.8, 5.95], [5.0, 5.95], [6.2, 5.95], [7.4, 5.95], [8.6, 5.95]],
 };
@@ -50,6 +54,8 @@ function route(from, to) {
 }
 
 const hash = (s) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+// Verrührt den Wert gut, damit auch ähnliche ids verschieden aussehen
+const stir = (h) => { h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return (h ^ (h >>> 16)) >>> 0; };
 const mix = (hex, k) => { // k<0 dunkler, k>0 heller
   const n = parseInt(hex.slice(1), 16), t = k < 0 ? 0 : 255, p = Math.abs(k);
   return '#' + [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (t - v) * p).toString(16).padStart(2, '0')).join('');
@@ -75,7 +81,7 @@ class Room {
       here.add(a.id);
       let p = this.people.get(a.id);
       if (!p) {
-        p = { id: a.id, seed: hash(a.id), pos: [...DOOR], path: [], place: null, hold: 0, face: 1, step: 0 };
+        p = { id: a.id, seed: stir(hash(a.id)), pos: [...DOOR], path: [], place: null, hold: 0, face: 1, step: 0 };
         this.people.set(a.id, p);
         p.fresh = first;
       }
@@ -306,68 +312,125 @@ class Room {
   }
 
   person(p, t) {
-    const g = this.g, s = this.T * (p.sub ? 0.88 : 1.22), walking = p.path.length > 0 && !calm.matches;
+    const g = this.g, s = this.T * (p.sub ? 0.96 : 1.32), walking = p.path.length > 0 && !calm.matches;
     const kind = walking ? 'walk' : p.place?.kind, off = (p.seed % 100) / 16;
     const sofa = kind === 'idle' && p.pos[0] < 1;
     const seated = kind === 'desk' || kind === 'idle' || kind === 'floor';
     const lift = sofa ? 0.42 : kind === 'desk' ? (p.sub ? 0.52 : 0.3) : 0;
     const [x, y] = this.pt(p.pos[0], p.pos[1], lift);
     p.screen = [x, y - s * 0.9, s];
-    const round = (a, b, w, h, r, fill) => { g.fillStyle = fill; g.beginPath(); g.roundRect(a, b, w, h, r); g.fill(); };
+    const thinking = p.data.activity.kind === 'think' && kind === 'desk', asleep = kind === 'idle';
+    const look = p.look ||= {
+      hair: HAIR[p.seed % HAIR.length], style: (p.seed >>> 4) % 5, skin: SKIN[(p.seed >>> 7) % SKIN.length],
+      eyes: EYES[(p.seed >>> 9) % EYES.length], ears: (p.seed >>> 12) % 3 === 0,
+    };
+    const hair = look.hair, shade = mix(hair, -0.2), skin = look.skin, coat = p.color, dark = mix(coat, -0.22);
+    const round = (a, b, w, h, r, fill) => { g.fillStyle = fill; g.beginPath(); g.roundRect(a * s, b * s, w * s, h * s, r * s); g.fill(); };
+    const oval = (a, b, rx, ry, fill, turn = 0) => { g.fillStyle = fill; g.beginPath(); g.ellipse(a * s, b * s, rx * s, ry * s, turn, 0, 7); g.fill(); };
+    // Fläche aus Startpunkt und Kurven [cx, cy, x, y]
+    const shape = (fill, start, ...curves) => {
+      g.fillStyle = fill; g.beginPath(); g.moveTo(start[0] * s, start[1] * s);
+      for (const c of curves) g.quadraticCurveTo(c[0] * s, c[1] * s, c[2] * s, c[3] * s);
+      g.closePath(); g.fill();
+    };
 
-    if (!sofa) { const [fx, fy] = this.pt(...p.pos); g.fillStyle = 'rgba(23,38,43,.22)'; g.beginPath(); g.ellipse(fx, fy, s * 0.4, s * 0.19, 0, 0, 7); g.fill(); }
-    if (kind === 'desk') round(x - s * 0.34, y - s * 0.75, s * 0.68, s * 0.75, s * 0.16, '#3c4a55'); // Stuhl
-
+    if (!sofa) { const [fx, fy] = this.pt(...p.pos); g.fillStyle = 'rgba(23,38,43,.22)'; g.beginPath(); g.ellipse(fx, fy, s * 0.38, s * 0.18, 0, 0, 7); g.fill(); }
     g.save();
     g.translate(x, y);
-    const breath = Math.sin(t * 2 + off) * 0.012;
-    const bob = walking ? Math.abs(Math.sin(p.step)) * 0.07 : 0;
-    const dark = mix(p.color, -0.25), body = p.color;
-    // Beine
-    const swing = walking ? Math.sin(p.step) * 0.13 : 0;
+    if (kind === 'desk') round(-0.34, -0.72, 0.68, 0.72, 0.16, '#3c4a55'); // Stuhl
+    const swing = walking ? Math.sin(p.step) * 0.12 : 0;
+    const bob = walking ? Math.abs(Math.sin(p.step)) * 0.06 : 0;
+    const sway = Math.sin(t * 1.5 + off) * 0.025 - (walking ? p.face * 0.07 : 0);
+    const breath = Math.sin(t * 2 + off) * 0.01;
+
+    // Beine mit Strumpfhose und Schuhen
     if (kind !== 'desk') {
-      const leg = seated ? 0.12 : 0.26;
-      round(s * (-0.19 + swing), -s * leg, s * 0.15, s * leg, s * 0.06, INK);
-      round(s * (0.04 - swing), -s * leg, s * 0.15, s * leg, s * 0.06, INK);
+      const leg = seated ? 0.14 : 0.27;
+      for (const [a, m] of [[-0.15, swing], [0.04, -swing]]) { round(a + m, -leg, 0.11, leg, 0.05, '#39424f'); round(a + m - 0.02, -0.07, 0.15, 0.08, 0.04, '#6b3f35'); }
     }
-    g.translate(0, -s * ((seated ? 0.1 : 0.22) + bob));
-    // Körper
-    round(-s * 0.27, -s * (0.56 + breath), s * 0.54, s * (0.58 + breath), s * 0.2, body);
-    g.fillStyle = dark; g.beginPath(); g.roundRect(-s * 0.27, -s * 0.3, s * 0.15, s * 0.32, s * 0.08); g.fill();
+    g.translate(0, -s * ((seated ? 0.12 : 0.23) + bob));
+
+    // Haare hinter dem Körper
+    const tail = (side, top, length) => shape(shade, [side * 0.34, top], [side * 0.72, top - 0.02, side * (0.62 + sway * side), top + length * 0.6], [side * 0.58, top + length * 0.95, side * (0.46 + sway * side), top + length], [side * 0.42, top + length * 0.5, side * 0.3, top + 0.16]);
+    if (look.style === 0) { tail(-1, -0.98, 0.72); tail(1, -0.98, 0.72); }
+    else if (look.style === 1) shape(shade, [-0.42, -0.9], [-0.56, -0.42, -0.36, -0.4], [0, -0.34, 0.36, -0.4], [0.56, -0.42, 0.42, -0.9]);
+    else if (look.style === 2) shape(shade, [-0.42, -0.95], [-0.58, -0.3, -0.42 + sway, -0.06], [0, 0.04, 0.42 + sway, -0.06], [0.58, -0.3, 0.42, -0.95]);
+    else if (look.style === 3) tail(1, -1.14, 0.95);
+    else for (const m of [-1, 1]) { oval(m * 0.31, -1.2, 0.17, 0.17, shade); oval(m * 0.33, -1.23, 0.09, 0.08, hair); }
+
+    // Rock, Strickjacke, Bluse und Schleife
+    shape('#33415c', [-0.2, -0.24], [-0.28, -0.1, -0.31, 0.05], [0, 0.12, 0.31, 0.05], [0.28, -0.1, 0.2, -0.24]);
+    round(-0.23, -0.5 - breath, 0.46, 0.42 + breath, 0.14, coat);
+    shape('#fffdf8', [-0.11, -0.5], [-0.04, -0.3, 0, -0.24], [0.04, -0.3, 0.11, -0.5]);
+    shape('#ffcf3f', [0, -0.42], [-0.1, -0.5, -0.1, -0.36], [-0.04, -0.36, 0, -0.42], [0.1, -0.5, 0.1, -0.36], [0.04, -0.36, 0, -0.42]);
+
     // Arme je nach Tätigkeit
-    const arm = (side, dx, dy) => {
-      g.strokeStyle = dark; g.lineWidth = s * 0.13; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(side * s * 0.25, -s * 0.42); g.quadraticCurveTo(side * s * 0.38, -s * 0.28, s * dx, s * dy); g.stroke();
+    const hand = (a, b) => oval(a, b, 0.062, 0.062, skin);
+    const arm = (side, a, b) => {
+      g.strokeStyle = dark; g.lineWidth = s * 0.115; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(side * s * 0.2, -s * 0.4); g.quadraticCurveTo(side * s * 0.34, -s * 0.26, s * a, s * b); g.stroke();
+      hand(a, b);
     };
-    const thinking = p.data.activity.kind === 'think';
-    if (kind === 'walk') { arm(-1, -0.3 - swing, -0.12); arm(1, 0.3 - swing, -0.12); } else if (kind === 'desk' || kind === 'floor') {
-      if (thinking) { arm(-1, -0.12, -0.14); arm(1, 0.16, -0.62); } else { arm(-1, -0.13, -0.15 + Math.sin(t * 19 + off) * 0.05); arm(1, 0.13, -0.15 + Math.sin(t * 23 + off) * 0.05); }
-    } else if (kind === 'wait') { arm(-1, -0.3, -0.1); arm(1, 0.4 + Math.sin(t * 7) * 0.08, -1.12); } else if (kind === 'read') { arm(-1, -0.16, -0.22); arm(1, 0.16, -0.22); } else if (kind === 'shell' || kind === 'web' || kind === 'delegate') { arm(-1, -0.3, -0.1); arm(1, 0.34 + Math.sin(t * 6 + off) * 0.06, -0.72 + Math.cos(t * 5 + off) * 0.06); } else { arm(-1, -0.18, -0.12); arm(1, 0.18, -0.12); }
-    // Kopf: weißes Gehäuse, dunkles Visier, leuchtende Augen
-    const asleep = kind === 'idle';
-    const nod = asleep ? 0.05 + Math.sin(t * 1.2 + off) * 0.02 : 0;
-    g.translate(0, s * nod);
-    g.strokeStyle = '#cfd8d8'; g.lineWidth = s * 0.05;
-    g.beginPath(); g.moveTo(0, -s * 1.12); g.lineTo(0, -s * 1.3); g.stroke();
-    g.fillStyle = asleep ? '#8b979d' : body; g.beginPath(); g.arc(0, -s * 1.33, s * 0.075, 0, 7); g.fill();
-    round(-s * 0.4, -s * 1.15, s * 0.8, s * 0.62, s * 0.24, '#dfe7e6');
-    round(-s * 0.36, -s * 1.15, s * 0.76, s * 0.57, s * 0.22, '#fbfdfc');
-    const look = walking ? p.face * 0.07 : kind === 'read' || kind === 'delegate' ? -0.05 : Math.sin(t * 0.7 + off) * 0.03;
-    round(-s * (0.29 - look), -s * 1.02, s * 0.58, s * 0.35, s * 0.14, INK);
-    const ex = look * 1.3, ey = kind === 'desk' && !thinking ? -0.82 : -0.85;
-    g.fillStyle = kind === 'wait' ? '#ffcf3f' : '#7df3e1'; g.strokeStyle = g.fillStyle; g.lineWidth = s * 0.045;
-    const blink = asleep || (t * 0.31 + off) % 1 < 0.035;
-    for (const e of [-0.13, 0.13]) {
-      g.beginPath();
-      if (blink) { g.arc(s * (e + ex), s * (ey - 0.03), s * 0.055, 0.3, 2.84); g.stroke(); } else { g.ellipse(s * (e + ex), s * ey, s * 0.05, s * 0.08, 0, 0, 7); g.fill(); }
+    if (kind === 'walk') { arm(-1, -0.28 - swing, -0.12); arm(1, 0.28 - swing, -0.12); }
+    else if (kind === 'desk' || kind === 'floor') {
+      arm(-1, -0.12, -0.14 + (thinking ? 0 : Math.sin(t * 19 + off) * 0.045));
+      if (!thinking) arm(1, 0.12, -0.14 + Math.sin(t * 23 + off) * 0.045);
+    } else if (kind === 'wait') { arm(-1, -0.27, -0.1); arm(1, 0.58 + Math.sin(t * 7) * 0.07, -1.0); }
+    else if (kind === 'read') { arm(-1, -0.2, -0.2); arm(1, 0.2, -0.2); }
+    else if (asleep) { arm(-1, -0.08, -0.1); arm(1, 0.08, -0.1); }
+    else { arm(-1, -0.27, -0.1); arm(1, 0.5 + Math.sin(t * 6 + off) * 0.05, -0.62 + Math.cos(t * 5 + off) * 0.05); }
+
+    // Kopf
+    g.save();
+    g.translate(0, -s * 0.5);
+    g.rotate(asleep ? 0.13 + Math.sin(t * 1.2 + off) * 0.03 : Math.sin(t * 0.9 + off) * 0.03 + (thinking ? -0.07 : 0));
+    g.translate(0, s * 0.5);
+    if (look.ears) for (const m of [-1, 1]) {
+      shape(shade, [m * 0.12, -1.24], [m * 0.24, -1.44, m * 0.36, -1.5], [m * 0.42, -1.3, m * 0.38, -1.06]);
+      shape('#ffb3c1', [m * 0.2, -1.24], [m * 0.28, -1.36, m * 0.33, -1.41], [m * 0.36, -1.28, m * 0.33, -1.14]);
     }
-    g.translate(0, -s * nod);
+    shape(skin, [-0.38, -0.88], [-0.4, -0.52, 0, -0.45], [0.4, -0.52, 0.38, -0.88], [0.3, -1.25, 0, -1.25], [-0.3, -1.25, -0.38, -0.88]);
+    const gaze = walking ? p.face * 0.035 : kind === 'read' || kind === 'delegate' ? -0.02 : Math.sin(t * 0.7 + off) * 0.015;
+    const up = thinking ? -0.02 : kind === 'desk' || kind === 'read' ? 0.012 : 0;
+    const happy = p.data.status === 'done';
+    const closed = asleep || happy || (t * 0.29 + off) % 1 < 0.03;
+    g.strokeStyle = '#3a2430'; g.lineCap = 'round';
+    for (const m of [-1, 1]) {
+      const ex = m * 0.175 + gaze, ey = -0.76;
+      g.lineWidth = s * 0.035;
+      g.beginPath();
+      if (closed) { happy ? g.arc(s * ex, s * (ey + 0.05), s * 0.075, 3.5, 5.92) : g.arc(s * ex, s * (ey - 0.03), s * 0.075, 0.35, 2.79); g.stroke(); }
+      else {
+        oval(ex, ey, 0.085, 0.115, '#fff');
+        oval(ex + gaze * 0.6, ey + 0.01 + up, 0.07, 0.1, look.eyes);
+        oval(ex + gaze * 0.6, ey - 0.012 + up, 0.045, 0.062, '#2a1c2c');
+        oval(ex - 0.022 + gaze * 0.6, ey - 0.045 + up, 0.026, 0.032, '#fff');
+        oval(ex + 0.028 + gaze * 0.6, ey + 0.052 + up, 0.014, 0.016, '#fff');
+        g.beginPath(); g.arc(s * ex, s * (ey - 0.005), s * 0.105, 3.75, 5.67); g.stroke();
+      }
+      oval(m * 0.265 + gaze, -0.615, 0.055, 0.03, 'rgba(255,105,120,.42)');
+    }
+    if (kind === 'wait') oval(gaze, -0.58, 0.04, 0.045, '#b8434f');
+    else { g.strokeStyle = '#a8505a'; g.lineWidth = s * 0.024; g.beginPath(); g.arc(s * gaze, -s * 0.62, s * 0.045, 0.4, 2.74); g.stroke(); }
+
+    // Pony, Seitensträhnen und Glanz
+    for (const m of [-1, 1]) shape(hair, [m * 0.42, -0.95], [m * 0.47, -0.62, m * (0.4 + sway * m * 0.4), -0.46], [m * 0.32, -0.6, m * 0.32, -0.95]);
+    shape(hair, [-0.43, -0.78], [-0.48, -1.32, 0, -1.33], [0.48, -1.32, 0.43, -0.78], [0.35, -0.84, 0.31, -1.0], [0.23, -0.84, 0.1, -1.02], [0.02, -0.84, -0.11, -1.0], [-0.22, -0.84, -0.31, -1.0], [-0.35, -0.84, -0.43, -0.78]);
+    g.strokeStyle = mix(hair, 0.4); g.lineWidth = s * 0.045; g.beginPath(); g.arc(0, -s * 0.86, s * 0.33, 4.05, 4.95); g.stroke();
+    const bow = (a, b) => { for (const m of [-1, 1]) shape(coat, [a, b], [a + m * 0.13, b - 0.13, a + m * 0.14, b], [a + m * 0.13, b + 0.11, a, b]); oval(a, b, 0.032, 0.032, dark); };
+    if (look.style === 0) { bow(-0.37, -1.02); bow(0.37, -1.02); }
+    else if (look.style === 3) bow(0.32, -1.18);
+    else if (look.style !== 4) bow(0.27, -1.13);
+    if (thinking) { arm(1, 0.15, -0.5); }
+    g.restore();
+
     if (kind === 'read') { // Buch, das umblättert
       const f = Math.abs(Math.sin(t * 1.4 + off));
-      round(-s * 0.3, -s * 0.36, s * 0.29, s * 0.3, s * 0.03, '#fdfdf8'); round(s * 0.01, -s * 0.36, s * 0.29, s * 0.3, s * 0.03, '#fdfdf8');
-      g.fillStyle = '#d8dcd4'; g.fillRect(0, -s * 0.36, s * 0.27 * f, s * 0.3);
+      round(-0.27, -0.34, 0.54, 0.29, 0.03, dark);
+      round(-0.25, -0.35, 0.245, 0.26, 0.02, '#fdfdf8'); round(0.005, -0.35, 0.245, 0.26, 0.02, '#fdfdf8');
+      g.fillStyle = '#d8dcd4'; g.fillRect(0, -s * 0.35, s * 0.23 * f, s * 0.26);
     }
-    if (kind === 'floor') round(-s * 0.26, -s * 0.24, s * 0.52, s * 0.3, s * 0.05, dark);
+    if (kind === 'floor') round(-0.26, -0.24, 0.52, 0.3, 0.05, dark);
     g.restore();
     if (this.selected === p.id) {
       g.strokeStyle = '#fff'; g.lineWidth = 2.5; const [fx, fy] = this.pt(...p.pos);
