@@ -1,0 +1,13 @@
+{
+  "name": "digitales-buero",
+  "version": "0.1.0",
+  "description": "Ein animiertes Büro, das zeigt, welche Claude-Code-Agenten gerade woran arbeiten",
+  "type": "module",
+  "private": true,
+  "bin": { "digitales-buero": "src/server.mjs" },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=18" }
+}

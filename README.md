@@ -1,0 +1,49 @@
+# Digitales Büro
+
+Ein animiertes Büro für deine Claude-Code-Agenten. Jedes Projekt ist ein Raum, jede laufende Sitzung ein Roboter, und jeder Subagent ein kleiner Helfer in derselben Farbe.
+
+## Starten
+
+Voraussetzung ist Node.js ab Version 18. Es gibt nichts zu installieren.
+
+```
+npm start
+```
+
+Danach http://localhost:4242 im Browser öffnen. Die Vorführung mit erfundenen Projekten liegt unter http://localhost:4242/#demo. Einen anderen Port wählst du mit `npm start -- --port 5000`.
+
+## Was die Agenten tun
+
+| Ort im Raum | Tätigkeit |
+| --- | --- |
+| Schreibtisch | Code schreiben, nachdenken, antworten |
+| Bücherregal | Dateien lesen und durchsuchen |
+| Serverschrank | Befehle ausführen |
+| Globus | Websuche und verbundene Dienste |
+| Tafel | planen und Helfer beauftragen |
+| vorne, mit erhobener Hand | wartet auf deine Antwort oder Freigabe |
+| Sofa | macht Pause |
+| Tür | Helfer kommen und gehen |
+
+Ein Klick auf einen Roboter oder seine Zeile zeigt den Auftrag und die letzten Schritte.
+
+## Datenschutz
+
+Das Büro läuft nur auf diesem Rechner und überträgt nichts ins Internet:
+
+- Der Server lauscht ausschließlich auf `127.0.0.1` und ist im Netzwerk nicht erreichbar.
+- Er baut selbst keine Verbindungen auf und hat keine Abhängigkeiten.
+- Die Seite lädt nichts von außen. Eine Content-Security-Policy verbietet es ihr zusätzlich.
+- Er liest die Protokolle nur und speichert nichts.
+
+Claude Code selbst spricht davon unabhängig weiter mit Anthropic.
+
+## Woher die Daten kommen
+
+Gelesen wird aus `~/.claude` (oder `CLAUDE_CONFIG_DIR`): `sessions/` nennt die laufenden Sitzungen, `projects/` enthält ihre Protokolle samt Subagenten. Dieses Format ist nicht offiziell dokumentiert und kann sich mit einer neuen Claude-Code-Version ändern. Angepasst wird es dann in `src/transcript.mjs` und `src/collector.mjs`.
+
+Sitzungen in der Cloud oder auf anderen Rechnern erscheinen nicht.
+
+## Entwickeln
+
+`npm test` prüft Sammler und Server.

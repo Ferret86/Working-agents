@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Digitales Büro</title>
+<meta name="claude:search" content="Animiertes digitales Büro, das zeigt, welche Claude-Code-Agenten gerade arbeiten und woran. Jedes Projekt ist ein isometrischer Raum, kleine Roboter tippen am Schreibtisch, holen Bücher aus dem Regal, stehen am Serverschrank oder schlafen auf dem Sofa. Ein Klick auf einen Agenten zeigt seine letzten Schritte. Ohne lokalen Server läuft eine Vorführung mit erfundenen Projekten.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Digitales Büro</h1>
+  <p id="summary" aria-live="polite">Türen gehen auf …</p>
+  <p id="mode" hidden></p>
+</header>
+<main id="rooms"></main>
+<section id="empty" hidden>
+  <h2>Feierabend</h2>
+  <p>Gerade läuft keine Claude-Code-Sitzung auf diesem Rechner. Starte <code>claude</code> in einem Projekt, dann geht hier das Licht an.</p>
+  <button id="showDemo" type="button">Vorführung ansehen</button>
+</section>
+<script src="room.js"></script>
+<script src="demo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
