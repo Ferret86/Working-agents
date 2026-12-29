@@ -1,10 +1,15 @@
-// Gibt einen Klang, sobald ein Agent auf den Menschen wartet.
-// Der Klang wird im Browser erzeugt, es gibt keine Tondatei.
+// Gibt einen Klang, sobald ein Agent auf den Menschen wartet, und einen
+// leiseren, wenn er fertig ist. Beide entstehen im Browser, ohne Tondatei.
 {
 const KEY = 'buero-ton';
-const HOLD = 1500; // kurzes Aufblitzen beim Warten bleibt stumm
+const HOLD = 1500; // kurzes Aufblitzen eines Zustands bleibt stumm
+const SOUNDS = { // Töne als [Frequenz, Beginn]
+  waiting: { notes: [[659.25, 0], [880, 0.16]], volume: 0.2 },
+  idle: { notes: [[523.25, 0], [392, 0.2]], volume: 0.06 },
+};
 const button = document.getElementById('sound');
-const timers = new Map(); // Wartende: id -> Timer
+const agents = new Map(); // id -> { status, timer }
+const last = {};
 let on = true, audio = null, started = false;
 try { on = localStorage.getItem(KEY) !== 'aus'; } catch { /* ohne Speicher gilt: an */ }
 
@@ -24,11 +29,14 @@ async function unlock() {
   label();
 }
 
-function chime() {
+function chime(kind) {
   if (!on || !ready()) return;
+  if (audio.currentTime - last[kind] < 0.5) return; // mehrere zugleich klingen nur einmal
+  last[kind] = audio.currentTime;
+  const { notes, volume: loud } = SOUNDS[kind];
   const t = audio.currentTime + 0.02;
-  [[659.25, 0], [880, 0.16]].forEach(([freq, delay]) => {
-    for (const [mult, volume] of [[1, 0.2], [2, 0.05]]) {
+  notes.forEach(([freq, delay]) => {
+    for (const [mult, volume] of [[1, loud], [2, loud / 4]]) {
       const tone = audio.createOscillator(), gain = audio.createGain();
       tone.frequency.value = freq * mult;
       gain.gain.setValueAtTime(0.0001, t + delay);
@@ -44,7 +52,7 @@ function chime() {
 button.addEventListener('click', async () => {
   const wasReady = ready();
   if (on && wasReady) on = false;
-  else { on = true; await unlock(); chime(); } // gleich als Hörprobe
+  else { on = true; await unlock(); chime('waiting'); } // gleich als Hörprobe
   try { localStorage.setItem(KEY, on ? 'an' : 'aus'); } catch { /* gilt dann nur bis zum Neuladen */ }
   label();
 });
@@ -52,11 +60,19 @@ for (const type of ['pointerdown', 'keydown']) {
   addEventListener(type, (e) => { if (on && !ready() && !button.contains(e.target)) unlock(); });
 }
 
-/** Bekommt bei jeder Änderung die ids aller Wartenden. */
-self.notifyWaiting = (ids) => {
-  for (const [id, timer] of timers) if (!ids.includes(id)) { clearTimeout(timer); timers.delete(id); }
-  // Wer beim Öffnen der Seite schon wartet, ist zu sehen und klingelt nicht.
-  for (const id of ids) if (!timers.has(id)) timers.set(id, started ? setTimeout(chime, HOLD) : 0);
+/** Bekommt bei jeder Änderung alle Agenten. */
+self.notifySound = (all) => {
+  const here = new Set(all.map((a) => a.id));
+  for (const [id, a] of agents) if (!here.has(id)) { clearTimeout(a.timer); agents.delete(id); }
+  for (const { id, parent, status } of all) {
+    const a = agents.get(id);
+    if (a?.status === status) continue;
+    clearTimeout(a?.timer);
+    // Wer beim Öffnen der Seite schon wartet, ist zu sehen und klingelt nicht.
+    // Fertig ist, wer eben noch arbeitete. Helfer bleiben dabei still.
+    const ring = status === 'waiting' ? started : status === 'idle' && !parent && a?.status === 'working';
+    agents.set(id, { status, timer: ring ? setTimeout(chime, HOLD, status) : 0 });
+  }
   started = true;
 };
 

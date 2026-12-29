@@ -9,12 +9,12 @@ const CAST = [
   { room: 'wetter-app', task: 'Regenradar einbauen', steps: [A('web', 'Sucht im Web: Radar-Kacheln API'), A('think', 'Denkt nach'), A('code', 'Schreibt radar.js'), A('shell', 'Baut die App'), A('delegate', 'Plant die nächsten Schritte')] },
   { room: 'wetter-app', sub: 4, task: 'Kartendienste vergleichen', steps: [A('web', 'Liest docs.example.org'), A('web', 'Sucht im Web: Kachelserver'), A('write', 'Schreibt eine Antwort')] },
   { room: 'mini-spiel', task: 'Gegner klüger machen', steps: [A('code', 'Bearbeitet enemy.gd'), A('shell', 'Startet das Spiel zum Testen'), A('think', 'Denkt nach'), A('read', 'Liest pathfinding.gd')] },
-  { room: 'mini-spiel', task: 'Level 3 entwerfen', idle: true, steps: [A('idle', 'Macht Pause, wartet auf Arbeit')] },
+  { room: 'mini-spiel', task: 'Level 3 entwerfen', steps: [A('idle', 'Macht Pause, wartet auf Arbeit'), A('read', 'Liest level2.json'), A('code', 'Schreibt level3.json')] },
   { room: 'portfolio', task: 'Startseite aufräumen', idle: true, steps: [A('idle', 'Macht Pause, wartet auf Arbeit')] },
 ];
 self.startDemo = (show) => {
   const t0 = Date.now();
-  const cast = CAST.map((c, i) => ({ ...c, id: 'demo-' + i, step: c.steps[0].kind === 'wait' ? 0 : i % c.steps.length, since: t0 - 4000 - i * 9000, next: t0 + 3000 + i * 1100, log: [], startedAt: t0 - (i + 2) * 140000, gone: 0 }));
+  const cast = CAST.map((c, i) => ({ ...c, id: 'demo-' + i, step: ['wait', 'idle'].includes(c.steps[0].kind) ? 0 : i % c.steps.length, since: t0 - 4000 - i * 9000, next: t0 + 3000 + i * 1100, log: [], startedAt: t0 - (i + 2) * 140000, gone: 0 }));
   for (const c of cast) if (!c.idle) for (let k = 0; k < 5; k++) c.log.push({ ...c.steps[(c.step + 5 * c.steps.length - k - 1) % c.steps.length], at: c.since - k * 21000 });
   const tick = () => {
     const now = Date.now();
@@ -32,7 +32,7 @@ self.startDemo = (show) => {
       if (!rooms.has(c.room)) rooms.set(c.room, { id: c.room, name: c.room, agents: [] });
       rooms.get(c.room).agents.push({
         id: c.id, parent: c.sub != null ? 'demo-' + c.sub : null, task: c.task, prompt: '', startedAt: c.startedAt, log: c.log.slice(),
-        status: c.gone ? 'done' : c.steps[c.step].kind === 'wait' ? 'waiting' : c.idle ? 'idle' : 'working',
+        status: c.gone ? 'done' : c.steps[c.step].kind === 'wait' ? 'waiting' : c.steps[c.step].kind === 'idle' ? 'idle' : 'working',
         activity: c.gone ? { kind: 'done', text: 'Fertig, geht nach Hause', since: c.since } : { ...c.steps[c.step], since: c.since },
       });
     }
