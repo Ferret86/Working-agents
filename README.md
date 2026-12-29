@@ -27,6 +27,10 @@ Danach http://localhost:4242 im Browser öffnen. Die Vorführung mit erfundenen 
 
 Ein Klick auf einen Roboter oder seine Zeile zeigt den Auftrag und die letzten Schritte.
 
+## Ton
+
+Wartet ein Agent auf dich, erklingt ein kurzer Zweiklang. Oben rechts schaltest du ihn ein und aus, die Einstellung bleibt gespeichert. Browser spielen Töne erst nach einem Klick auf die Seite ab. Steht dort „Ton freigeben“, einmal klicken und den Tab offen lassen.
+
 ## Datenschutz
 
 Das Büro läuft nur auf diesem Rechner und überträgt nichts ins Internet:
@@ -34,7 +38,7 @@ Das Büro läuft nur auf diesem Rechner und überträgt nichts ins Internet:
 - Der Server lauscht ausschließlich auf `127.0.0.1` und ist im Netzwerk nicht erreichbar.
 - Er baut selbst keine Verbindungen auf und hat keine Abhängigkeiten.
 - Die Seite lädt nichts von außen. Eine Content-Security-Policy verbietet es ihr zusätzlich.
-- Er liest die Protokolle nur und speichert nichts.
+- Er liest die Protokolle nur und speichert nichts. Der Browser merkt sich lokal, ob der Ton an ist.
 
 Claude Code selbst spricht davon unabhängig weiter mit Anthropic.
 

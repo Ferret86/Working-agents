@@ -2,11 +2,13 @@
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,"SF Pro Rounded",Nunito,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
-header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 24px;padding:24px max(16px,2.5vw) 18px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;padding:24px max(16px,2.5vw) 18px}
 h1{margin:0;font-size:clamp(30px,4.4vw,44px);line-height:1.05;letter-spacing:-.02em}
 header p{margin:0;font-size:17px;color:var(--soft)}
 #mode{font-size:14px}
-@media(min-width:760px){#mode{margin-left:auto}}
+#sound{min-height:44px;margin-left:auto;padding:0 16px;border:2px solid #2f6e75;border-radius:12px;background:none;color:var(--soft);font:inherit;font-size:15px;cursor:pointer}
+#sound:hover{border-color:var(--soft)}
+#sound[aria-pressed=true]{background:#1b5760;border-color:#1b5760;color:var(--ink)}
 #rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:0;align-items:stretch}
 .room{background:var(--wall);display:flex;flex-direction:column}
 .room h2{margin:0;padding:18px 20px 0;font-size:22px;line-height:1.15;color:#17262b;overflow-wrap:anywhere}
@@ -15,7 +17,7 @@ header p{margin:0;font-size:17px;color:var(--soft)}
 .people>li.sub{padding-left:26px}
 .who{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:0 12px;width:100%;min-height:44px;padding:9px 10px;border:0;border-radius:12px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .who:hover,.who[aria-expanded=true]{background:#134a52}
-.who:focus-visible,#showDemo:focus-visible{outline:3px solid var(--call);outline-offset:-2px}
+.who:focus-visible,#sound:focus-visible,#showDemo:focus-visible{outline:3px solid var(--call);outline-offset:-2px}
 .dot{width:14px;height:14px;margin-top:5px;border-radius:5px;background:var(--c)}
 .sub .dot{width:10px;height:10px;margin:7px 2px 0;border-radius:4px}
 .task{font-weight:650;overflow-wrap:anywhere}

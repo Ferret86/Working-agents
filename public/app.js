@@ -98,6 +98,7 @@ function show(state) {
     });
     for (const [id, row] of r.rows) if (!live.has(id)) { row.li.remove(); r.rows.delete(id); }
   }
+  notifyWaiting(all.filter((a) => a.status === 'waiting').map((a) => a.id));
   const n = (s) => all.filter((a) => a.status === s).length;
   const waiting = n('waiting'), working = n('working'), idle = n('idle');
   const words = [`${working} ${working === 1 ? 'arbeitet' : 'arbeiten'}`];
